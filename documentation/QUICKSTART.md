@@ -1,6 +1,6 @@
 # Guide de Démarrage Rapide - API SharedResources
 
-**Statut :** ✅ Production-ready - 84/84 tests passent (100%)
+**Statut :** ✅ Production-ready - 99/99 tests passent (100%)
 
 ## 🚀 Démarrage en 5 minutes
 
@@ -66,7 +66,7 @@ Authorization: Bearer <token>
 node test/run-all-tests.js
 ```
 
-**Résultat attendu :** 84/84 tests ✅ (100%)
+**Résultat attendu :** 99/99 tests ✅ (100%)
 
 ### Option 2: Avec REST Client (VS Code)
 

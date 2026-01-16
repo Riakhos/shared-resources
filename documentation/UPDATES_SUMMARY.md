@@ -2,7 +2,7 @@
 
 ## 📅 Dates : 15-16 janvier 2026
 
-**Statut Final :** ✅ Production-ready - 84/84 tests passent (100%)
+**Statut Final :** ✅ Production-ready - 99/99 tests passent (100%)
 
 ---
 
@@ -34,6 +34,13 @@
 - POST /events/:id/rsvp - Réponse invitation (attending/maybe/declined)
 - PUT /events/:id - Mise à jour événement
 - DELETE /events/:id - Soft delete (deletedAt)
+
+### ✅ Module Notifications (4 routes)
+
+- POST /notifications - Créer notification (types, metadata, expiration)
+- GET /notifications - Liste paginée (page, limit, unread count, total)
+- PUT /notifications/:id/read - Marquer lue (read_at timestamp)
+- DELETE /notifications/:id - Soft delete (deleted_at timestamp)
 
 ---
 
@@ -435,7 +442,7 @@ curl -H "Authorization: Bearer JWT_TOKEN" \
 node test/run-all-tests.js
 ```
 
-`Résultat : 84/84 tests ✅ (100%)`
+`Résultat : 99/99 tests ✅ (100%)`
 
 - Suite 1 - Utils : 15/15 ✅
 - Suite 2 - Middlewares : 17/17 ✅
@@ -449,6 +456,7 @@ node test/run-all-tests.js
 ✅ **Users CRUD** - 5 routes fonctionnelles  
 ✅ **Resources CRUD** - 7 routes avec versionnage  
 ✅ **Events CRUD** - 6 routes avec système RSVP  
+✅ **Notifications CRUD** - 4 routes avec pagination, soft delete, expiration auto  
 ✅ **Authentification JWT** - 10h expiration  
 ✅ **Validation Joi** - Messages français  
 ✅ **Sécurité Helmet** - CSP configuré  
@@ -460,6 +468,7 @@ node test/run-all-tests.js
 - README.md - Documentation principale
 - IMPLEMENTATION.md - Détails techniques
 - QUICKSTART.md - Guide démarrage rapide
+- NOTIFICATIONS_API.md - Documentation API Notifications
 - USER_FINAL_CHECKLIST.md - Checklist validation
 - UPDATES_SUMMARY.md - Ce fichier
 - EVENTS_RSVP_DOCUMENTATION.md - Doc Events/RSVP
@@ -468,6 +477,229 @@ node test/run-all-tests.js
 ---
 
 **Statut :** ✅ **PRODUCTION-READY**
+
+## 📋 Modifications Notifications (16 janvier 2026)
+
+### Modèle (`src/models/notifications.model.js`)
+
+#### Nouveaux Champs
+
+- ✅ `read_at: Date` - Timestamp quand marquée comme lue
+- ✅ `deleted_at: Date` - Timestamp soft delete (ne jamais null si supprimée)
+
+#### Types de Notification
+
+```javascript
+enum: ["event_update", "event_reminder", "rsvp_update", "resource_shared"]
+```
+
+#### Priorités
+
+```javascript
+enum: ["low", "medium", "high"], default: "medium"
+```
+
+#### Indexes
+
+```javascript
+{ expires_at: 1 }                    // Optimise cleanup
+{ deleted_at: 1 }                    // Optimise filtrage
+{ expires_at: 1, deleted_at: 1 }     // Composite cleanup
+```
+
+### Routes Notifications
+
+#### POST /notifications - Créer
+
+**Champs acceptés:**
+
+```javascript
+type: "event_update" | "event_reminder" | "rsvp_update" | "resource_shared" (requis)
+title: String (requis, max 255)
+content: String (requis, max 2000)
+priority: "low" | "medium" | "high" (défaut: "medium")
+recipient_id: ObjectId (requis, ref: User)
+sender_id: ObjectId (optionnel, ref: User)
+relation_id: ObjectId (optionnel, ref: User)
+action_url: String (optionnel, max 1000)
+expires_at: Date ISO (optionnel)
+metadata: {
+  event_id: ObjectId (ref: Event),
+  resource_id: ObjectId (ref: Resource),
+  change_type: String,
+  additional_info: Object
+}
+```
+
+**Réponse (201):**
+
+```json
+{
+  "success": true,
+  "message": "Notification créée avec succès.",
+  "data": {
+    "_id": "...",
+    "type": "...",
+    "title": "...",
+    "read": false,
+    "read_at": null,
+    "deleted_at": null,
+    "createdAt": "...",
+    "updatedAt": "..."
+  }
+}
+```
+
+#### GET /notifications - Lister avec pagination
+
+**Query Parameters:**
+
+```bash
+?page=1&limit=10
+```
+
+**Réponse (200):**
+
+```json
+{
+  "success": true,
+  "message": "Notifications récupérées avec succès.",
+  "data": {
+    "total": 25,
+    "unread": 3,
+    "page": 1,
+    "limit": 10,
+    "totalPages": 3,
+    "data": [...]
+  }
+}
+```
+
+**Caractéristiques:**
+
+- Exclusion automatique des notifications avec `deleted_at !== null`
+- Cleanup automatique des notifications expirées (`expires_at <= now`)
+- Comptage non-lues (`read: false`)
+- Populate sender, recipient, relation, event, resource
+- Tri par createdAt descendant
+- Limit max: 50
+
+#### PUT /notifications/:id/read - Marquer comme lue
+
+**Réponse (200):**
+
+```json
+{
+  "success": true,
+  "message": "Notification marquée comme lue avec succès.",
+  "data": {
+    "id": "...",
+    "read": true,
+    "read_at": "2026-01-16T11:00:00Z",
+    "updated_at": "2026-01-16T11:00:00Z"
+  }
+}
+```
+
+**Champs retournés (minimal):**
+
+- `id`: ObjectId
+- `read`: true
+- `read_at`: ISO 8601 timestamp
+- `updated_at`: ISO 8601 timestamp
+
+#### DELETE /notifications/:id - Soft delete
+
+**Réponse (200):**
+
+```json
+{
+  "success": true,
+  "message": "Notification supprimée avec succès.",
+  "data": {
+    "id": "...",
+    "deleted_at": "2026-01-16T11:05:00Z"
+  }
+}
+```
+
+**Caractéristiques:**
+
+- Soft delete uniquement (pas de suppression physique)
+- Notification exclue de GET /notifications après suppression
+- Champ `deleted_at` défini au timestamp actuel
+
+### Utilitaire: Cleanup Notifications Expirées
+
+**Fichier:** `src/utils/cleanupExpiredNotifications.js`
+
+**Fonctionnement:**
+
+```javascript
+// Marque comme supprimées toutes les notifications expirées
+await Notification.updateMany(
+  {
+    expires_at: { $lte: now, $ne: null },
+    deleted_at: null
+  },
+  { deleted_at: now }
+);
+```
+
+**Déclenchement:** À chaque appel GET /notifications
+
+### Tests Notifications
+
+**Fichier:** `test/test-notifications.js`
+
+**Suites de tests:**
+
+1. ✅ Vérification module activé
+2. ✅ Création notifications (types, validation, metadata, expiration)
+3. ✅ Récupération paginée (page, limit, unread, total)
+4. ✅ Marquer comme lue (read_at timestamp, format minimal)
+5. ✅ Soft delete (deleted_at, exclusion GET)
+6. ✅ Cleanup automatique (expiration)
+
+**Lancer les tests:**
+
+```bash
+node test/test-notifications.js     # Uniquement notifications
+node test/run-all-tests.js          # Suite complète
+```
+
+### Middleware Validation
+
+**Fichier:** `src/middlewares/notification.validation.js`
+
+**Validation Joi** pour POST /notifications:
+
+- Type: enum requis
+- Title: string 255 max, requis
+- Content: string 2000 max, requis
+- Priority: enum "low", "medium", "high"
+- Recipient_id: ObjectId string requis
+- Sender_id, relation_id: ObjectId optionnel
+- Metadata: nested objects avec event_id, resource_id, change_type
+- Expires_at: ISO date optionnel
+
+### Modèle Population
+
+**GET /notifications inclut:**
+
+```javascript
+populate("sender_id", "firstname lastname")
+populate("recipient_id", "firstname lastname")
+populate("relation_id", "firstname lastname")
+populate("metadata.event_id", "title")
+populate("metadata.resource_id", "title")
+```
+
+---
+
+**Status :** ✅ **PRODUCTION-READY**  
+**Date :** 16 janvier 2026  
+**Notifications Version:** 2.0
 { event: 1, rsvp_status: 1 }
 { expires_at: 1 }
 

@@ -20,6 +20,7 @@ router.post("/", validate(createResourceSchema),  async (req, res) => {
 			size,
 			is_public,
 			creator_id,
+			read,
 			parent_id,
 			metadata,
 		} = req.body;
@@ -60,6 +61,7 @@ router.post("/", validate(createResourceSchema),  async (req, res) => {
 			size,
 			is_public: is_public || false,
 			creator: creator_id,
+			read: read || false,
 			parent: parent_id || null,
 			metadata: metadata || {},
 		});

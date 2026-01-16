@@ -28,15 +28,21 @@ export const createNotificationSchema = joi.object({
 		.messages({
 			"any.only": "La priorité doit être: low, medium ou high",
 		}),
-	recipient_id: joi.number().required().messages({
-		"number.base": "L'ID du destinataire doit être un nombre",
+	recipient_id: joi.string().hex().length(24).required().messages({
+		"string.hex": "L'ID du destinataire doit être un ObjectId MongoDB valide",
+		"string.length": "L'ID du destinataire doit être un ObjectId de 24 caractères",
 		"any.required": "L'ID du destinataire est requis",
 	}),
-	sender_id: joi.number().optional().messages({
-		"number.base": "L'ID de l'expéditeur doit être un nombre",
+	sender_id: joi.string().hex().length(24).optional().messages({
+		"string.hex": "L'ID de l'expéditeur doit être un ObjectId MongoDB valide",
+		"string.length": "L'ID de l'expéditeur doit être un ObjectId de 24 caractères",
 	}),
-	relation_id: joi.number().optional().messages({
-		"number.base": "L'ID de la relation doit être un nombre",
+	relation_id: joi.string().hex().length(24).optional().messages({
+		"string.hex": "L'ID de la relation doit être un ObjectId MongoDB valide",
+		"string.length": "L'ID de la relation doit être un ObjectId de 24 caractères",
+	}),
+	read: joi.boolean().optional().messages({
+		"boolean.base": "Le champ 'read' doit être un booléen",
 	}),
 	expires_at: joi.string().isoDate().optional().messages({
 		"string.isoDate": "La date d'expiration doit être au format ISO 8601",

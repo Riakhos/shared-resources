@@ -37,15 +37,30 @@ const NotificationSchema = new Schema(
 			default: "medium",
 		},
 		recipient_id: {
-			type: Number,
+			type: Types.ObjectId,
+			ref: "User",
 			required: true,
 		},
 		sender_id: {
-			type: Number,
+			type: Types.ObjectId,
+			ref: "User",
 			default: null,
 		},
 		relation_id: {
-			type: Number,
+			type: Types.ObjectId,
+			ref: "User",
+			default: null,
+		},
+		read: {
+			type: Boolean,
+			default: false,
+		},
+		read_at: {
+			type: Date,
+			default: null,
+		},
+		deleted_at: {
+			type: Date,
 			default: null,
 		},
 		expires_at: {
@@ -82,7 +97,13 @@ const NotificationSchema = new Schema(
 	{ timestamps: true }
 );
 
-NotificationSchema.index({ recipient_id: 1 });
+// Index pour optimiser les requêtes basées sur la date d'expiration
 NotificationSchema.index({ expires_at: 1 });
+
+// Index pour optimiser les requêtes de soft delete
+NotificationSchema.index({ deleted_at: 1 });
+
+// Index composé pour nettoyer efficacement les notifications expirées
+NotificationSchema.index({ expires_at: 1, deleted_at: 1 });
 
 export default mongoose.model("Notification", NotificationSchema);

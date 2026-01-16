@@ -6,7 +6,7 @@ API REST complète de gestion de ressources hiérarchiques avec droits d'accès 
 
 **Stack technique** : Node.js ESM, Express 5, MongoDB/Mongoose, Joi, Helmet, JWT.
 
-**Statut** : ✅ Production-ready - 84/84 tests passent (100%)
+**Statut** : ✅ Production-ready - 99/99 tests passent (100%)
 
 ## Installation
 
@@ -36,11 +36,11 @@ Le serveur démarre sur `http://localhost:8000`
 ## Tests
 
 ```bash
-# Lancer la suite complète de tests (84 tests)
+# Lancer la suite complète de tests (99 tests)
 node test/run-all-tests.js
 ```
 
-**Résultat attendu** : 84/84 tests ✅ (100%)
+**Résultat attendu** : 99/99 tests ✅ (100%)
 
 ## Endpoints API
 
@@ -543,6 +543,14 @@ src/
 - DELETE /events/:id - Soft delete
 - POST /events/:id/rsvp - Réponse invitation
 
+### ✅ Notifications CRUD
+
+- POST /notifications - Créer notification
+- GET /notifications - Liste avec pagination
+- PUT /notifications/:id/read - Marquer comme lue (read_at)
+- DELETE /notifications/:id - Soft delete (deleted_at)
+- Cleanup automatique des notifications expirées (expires_at)
+
 ### ✅ Sécurité & Validation
 
 - Authentification JWT (durée 10h)
@@ -566,6 +574,31 @@ Consultez le dossier [documentation/](documentation/) pour plus de détails :
 
 ---
 
+## 🧪 Tests Notifications
+
+La suite de tests pour les notifications valide :
+
+- ✅ Création notifications (types, validation, metadata, expiration)
+- ✅ Pagination (page, limit, unread count, total)
+- ✅ Marquer comme lue avec read_at
+- ✅ Format minimal de réponse (id, read, read_at, updated_at)
+- ✅ Soft delete avec deleted_at
+- ✅ Exclusion des notifications supprimées
+- ✅ Cleanup automatique des expirées
+- ✅ Gestion des erreurs (404, 400)
+
+**Lancer les tests notifications:**
+
+```bash
+# Tester uniquement les notifications
+node test/test-notifications.js
+
+# Ou tous les tests
+node test/run-all-tests.js
+```
+
+---
+
 ## 🧪 Tests
 
 La suite de tests complète valide :
@@ -577,7 +610,7 @@ La suite de tests complète valide :
 - ✅ Events CRUD - 19 tests
 - ✅ Notifications - 1 test
 
-`Total : 84/84 tests passent (100%)`
+`Total : 99/99 tests passent (100%)`
 
 ---
 
